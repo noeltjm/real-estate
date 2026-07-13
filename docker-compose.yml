@@ -1,0 +1,79 @@
+# Local development stack. Builds the same production image and runs it
+# against a MySQL 8 container. Source is bind-mounted for live edits.
+services:
+  app:
+    build:
+      context: .
+      target: runtime
+    ports:
+      - "8080:8080"
+    environment:
+      APP_ENV: local
+      APP_DEBUG: "true"
+      # Local default; set APP_URL=https://<your-domain> in .env when using the tunnel.
+      APP_URL: ${APP_URL:-http://localhost:8080}
+      RUN_MIGRATIONS: "true"
+      DB_CONNECTION: mysql
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_DATABASE: realestate
+      DB_USERNAME: realestate
+      DB_PASSWORD: secret
+      REDIS_HOST: redis
+      REDIS_CLIENT: phpredis
+      CACHE_STORE: redis
+      SESSION_DRIVER: redis
+      QUEUE_CONNECTION: redis
+    volumes:
+      - .:/var/www/html
+      - /var/www/html/vendor
+      - /var/www/html/node_modules
+      - /var/www/html/bootstrap/cache
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_started
+    networks: [app]
+
+  mysql:
+    image: mysql:8.0
+    ports:
+      - "3306:3306"
+    environment:
+      MYSQL_DATABASE: realestate
+      MYSQL_USER: realestate
+      MYSQL_PASSWORD: secret
+      MYSQL_ROOT_PASSWORD: root
+    volumes:
+      - dbdata:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-proot"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks: [app]
+
+  redis:
+    image: redis:7-alpine
+    networks: [app]
+
+  # Cloudflare Tunnel — exposes the app publicly with no open ports.
+  # Start with: docker compose --profile tunnel up -d
+  # Requires TUNNEL_TOKEN (named tunnel) in your .env. See docs/cloudflare-tunnel.md
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    command: tunnel --no-autoupdate run
+    environment:
+      TUNNEL_TOKEN: ${TUNNEL_TOKEN}
+    restart: unless-stopped
+    depends_on:
+      - app
+    networks: [app]
+    profiles: [tunnel]
+
+volumes:
+  dbdata:
+
+networks:
+  app:

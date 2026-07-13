@@ -1,0 +1,39 @@
+# Dependencies
+/node_modules
+/vendor
+
+# Build output
+/public/build
+/public/hot
+/public/storage
+
+# Laravel storage & cache
+# NOTE: contents of storage/framework/* , storage/logs, and bootstrap/cache
+# are already handled by their own local .gitignore files (shipped by Laravel),
+# which keep the directories while ignoring their contents.
+/storage/*.key
+/storage/pail
+
+# Environment
+.env
+.env.backup
+.env.production
+.phpunit.result.cache
+.phpunit.cache
+Homestead.json
+Homestead.yaml
+auth.json
+
+# IDE / OS
+/.idea
+/.vscode
+/.fleet
+/.nova
+/.zed
+.DS_Store
+Thumbs.db
+
+# Logs
+npm-debug.log
+yarn-error.log
+*.log
